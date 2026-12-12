@@ -30,9 +30,15 @@ Dated evidence is in [operational validation](validation-2026-11-29.md),
   result measured 1024x1024; other aspect ratios were not measured.
 - Nano-Banana 3 is offered by the website only (`image_transport="web_native"`), not by
   the OAuth server. It was checked with free quotes; no image was generated with it.
-- On 2026-12-12 the server refused `model_task_id` as a model source for texture, split
-  and multicolor quotes ("asset download failed") for three finished tasks, including
-  through the unchanged 1.3.5 retexture path. Uploading the GLB (`mesh`) worked.
+- The OAuth server keeps the download link it signed when a 3D task finished and does not
+  renew it. About a day later the CDN answers HTTP 403 for it, so the server refuses
+  `model_task_id` in texture, split and multicolor quotes ("asset download failed") and
+  the model can no longer be downloaded from that link. Checked on 2026-12-12: all
+  thirteen 3D tasks older than a day were refused; image links were not affected. Since
+  1.4.1 Studio reads the website's fresh link for the same task and uses it, after
+  checking that the website session belongs to the same account. Without that session
+  the error says so; signing in with `auth_login_web`, or passing the GLB as `mesh`, works.
+  A task younger than a day was not available to confirm the exact lifetime of the link.
 - `cloud_split_model`, `cloud_multicolor_model` and `cloud_image_to_relief` (1.4.0) were
   checked with free live quotes only (20, 10 and 10 points). No paid submission was made,
   so the shape of their results, and polling or downloading them through `oauth_get_task`

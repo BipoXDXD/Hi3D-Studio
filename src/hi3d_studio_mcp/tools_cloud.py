@@ -25,7 +25,7 @@ from hi3d_studio_mcp.protocol import (
     ToolError,
     ToolInputError,
 )
-from hi3d_studio_mcp.security import download_https_file, safe_filename_stem, validate_https_url
+from hi3d_studio_mcp.security import HttpsDownloadError, download_https_file, safe_filename_stem, validate_https_url
 from hi3d_studio_mcp.web_bridge import Hi3DWebBridge
 from hi3d_studio_mcp.catalog import (
     DEFAULT_IMAGE_MODEL, DEFAULT_MODEL_TYPE, IMAGE_MODELS, IMAGE_OUTPUT_NOTE,
@@ -33,6 +33,7 @@ from hi3d_studio_mcp.catalog import (
 )
 from hi3d_studio_mcp.oauth_processing import OAuthProcessing
 from hi3d_studio_mcp.retexture_oauth import OAuthRetexture
+from hi3d_studio_mcp.task_links import REMEDY as LINK_REMEDY, WEBSITE_LINK, TaskLinks
 from hi3d_studio_mcp.task_recovery import TaskRecovery
 from hi3d_studio_mcp.native_image_web import NativeImageWeb
 
@@ -112,6 +113,7 @@ def build_cloud_tools(
 ) -> list[ToolDefinition]:
     """Build all subscription-only Hi3D cloud tools (web session + OAuth 2.1)."""
     recovery = TaskRecovery(oauth, ctx)
+    task_links = TaskLinks(oauth, web)
     native_images = NativeImageWeb(oauth, web, ctx)
 
     def image_transport(args: dict[str, Any]) -> str:
@@ -360,7 +362,19 @@ def build_cloud_tools(
                     _, model_url, model_ext = model_candidates[0]
             if isinstance(model_url, str) and _is_url(model_url):
                 fp = ctx.resolve_path(out_dir / f"{prefix}{model_ext}")
-                download_https_file(model_url, fp)
+                try:
+                    download_https_file(model_url, fp)
+                except HttpsDownloadError as refusal:
+                    # The server's stored link expires about a day after the task finishes (see task_links).
+                    if refusal.status != 403 or model_ext != ".glb":
+                        raise
+                    try:
+                        fresh = task_links.fresh_model_url(task_id, expected_user_id=original_user_id)
+                    except ToolError as exc:
+                        raise ToolError(f"{refusal}. The stored download link has expired and a fresh one "
+                                        f"could not be read from the website: {exc}. {LINK_REMEDY}") from None
+                    download_https_file(fresh, fp)
+                    res["download_source"] = WEBSITE_LINK
                 saved.append(str(fp))
                 res["model_file"] = str(fp)
                 if model_ext == ".glb":
@@ -418,13 +432,13 @@ def build_cloud_tools(
                 res["blender_loaded"] = blender.call("load", {"path": model_file})
         return res
 
-    retexture_oauth = OAuthRetexture(oauth, blender, ctx)
+    retexture_oauth = OAuthRetexture(oauth, blender, ctx, links=task_links)
 
     def handle_retexture_model(args: dict[str, Any]) -> Any:
         return _quoted_task(retexture_oauth, args)
 
-    cloud_split = OAuthProcessing("split", oauth, blender, ctx)
-    cloud_multicolor = OAuthProcessing("multicolor", oauth, blender, ctx)
+    cloud_split = OAuthProcessing("split", oauth, blender, ctx, links=task_links)
+    cloud_multicolor = OAuthProcessing("multicolor", oauth, blender, ctx, links=task_links)
     cloud_relief = OAuthProcessing("relief", oauth, blender, ctx)
 
     def handle_cloud_split_model(args: dict[str, Any]) -> Any:
@@ -1052,7 +1066,7 @@ def build_cloud_tools(
                     "confirmed": {"type": "boolean", "default": False},
                     "model_file_token": {"type": "string"},
                     "model_url": {"type": "string"},
-                    "model_task_id": {"type": "string"},
+                    "model_task_id": {"type": "string", "description": "A finished model task of this account. If the server cannot fetch it because its stored download link has expired (about a day after the task finishes), the quote is asked again with the website's fresh link for the same task; this needs the website session of the same account."},
                     "file_tokens": {"type": "array", "items": {"type": "string"}, "maxItems": 4},
                     "source_images": {"type": "array", "maxItems": 4, "items": {
                         "type": "object", "properties": {"task_id": {"type": "string"},
@@ -1093,7 +1107,7 @@ def build_cloud_tools(
                     "confirmed": {"type": "boolean", "default": False},
                     "mesh": {"type": "string", "description": "GLB/STL/OBJ path or https URL, at most 200 MiB; omit every model source to use the current Blender scene."},
                     "model_url": {"type": "string"},
-                    "model_task_id": {"type": "string", "description": "A finished model task of this account. If the server cannot fetch it (seen on 2026-12-12), download that task's GLB and pass it as mesh."},
+                    "model_task_id": {"type": "string", "description": "A finished model task of this account. If the server cannot fetch it because its stored download link has expired (about a day after the task finishes), the quote is asked again with the website's fresh link for the same task; this needs the website session of the same account."},
                     "model_file_token": {"type": "string"},
                     "split_type": {"type": "string", "enum": ["character", "general"], "default": "character"},
                     "template": {"type": "string", "enum": ["a", "b", "c", "d", "e", "f"], "description": "Character part template; only with split_type=character. Server default: a."},
@@ -1125,7 +1139,7 @@ def build_cloud_tools(
                     "confirmed": {"type": "boolean", "default": False},
                     "mesh": {"type": "string", "description": "GLB/STL/OBJ path or https URL, at most 200 MiB; omit every model source to use the current Blender scene."},
                     "model_url": {"type": "string"},
-                    "model_task_id": {"type": "string", "description": "A finished model task of this account. If the server cannot fetch it (seen on 2026-12-12), download that task's GLB and pass it as mesh."},
+                    "model_task_id": {"type": "string", "description": "A finished model task of this account. If the server cannot fetch it because its stored download link has expired (about a day after the task finishes), the quote is asked again with the website's fresh link for the same task; this needs the website session of the same account."},
                     "model_file_token": {"type": "string"},
                     "license": {"type": "string", "enum": ["private", "cc-by-4.0"], "default": "private"},
                     "poll": {"type": "boolean", "default": False},

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.4.1 — 2026-12-12
+
+- Fixed: a finished 3D task could not be reused or downloaded about a day after it
+  finished. The OAuth server keeps the link it signed at that moment and does not renew
+  it, so the CDN answers HTTP 403 and the server's own `model_task_id` lookup fails
+  ("asset download failed"). `retexture_model`, `cloud_split_model` and
+  `cloud_multicolor_model` now ask the free quote again with the website's fresh link
+  for the same task, and `oauth_get_task` / `get_task_outputs` download through it. The
+  result says so (`model_source` / `download_source` = `website_link`).
+- The website link is read only after checking that the website session and OAuth are the
+  same account, and only when the server refused the task (`INPUT_REJECTED`) or the CDN
+  answered 403. Other errors are reported unchanged. Nothing is submitted or retried on
+  the paid side.
+- Download errors no longer print the signed query of the address.
+- Checked live with free quotes (20, 10 and 15 points) and one 49 MB download of a task
+  older than a day. No paid submission was made.
+
 ## 1.4.0 — 2026-12-12
 
 Checked against the live server (`tools/list`, `get_capabilities`, free quotes) on

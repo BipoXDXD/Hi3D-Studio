@@ -9,11 +9,12 @@ from urllib.parse import urlsplit
 from hi3d_studio_mcp.oauth_processing import QuoteLedger, upload_model_file
 from hi3d_studio_mcp.protocol import ToolInputError
 from hi3d_studio_mcp.security import download_https_file, validate_https_url
+from hi3d_studio_mcp.task_links import quote_model
 
 
 class OAuthRetexture:
-    def __init__(self, oauth, blender, ctx):
-        self.oauth, self.blender, self.ctx = oauth, blender, ctx
+    def __init__(self, oauth, blender, ctx, *, links=None):
+        self.oauth, self.blender, self.ctx, self.links = oauth, blender, ctx, links
         self.ledger = QuoteLedger(ctx, "oauth-texture-quotes", "texture")
 
     def __call__(self, args):
@@ -77,7 +78,7 @@ class OAuthRetexture:
                     mesh = tmp / "scene.glb"
                     self.blender.call("export", {"path": str(mesh), "format": "glb"})
                 payload["model_file_token"] = upload_model_file(self.oauth, mesh)
-            quote = self.oauth.call_tool("quote_texture", payload, timeout_s=180)
+            quote = quote_model(self.links, self.oauth, "quote_texture", payload)
         self.ledger.record(quote)
         return {**quote, "action": "quote", "submitted": False, "auth_source": "oauth",
                 "next_step": "After explicit approval of this quote, call action=submit, quote_id=<this quote>, confirmed=true. No generation was submitted."}

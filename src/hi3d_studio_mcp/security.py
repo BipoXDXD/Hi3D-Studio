@@ -131,6 +131,15 @@ def validate_https_url(url: str) -> str:
     return cleaned
 
 
+class HttpsDownloadError(ToolError):
+    """The remote host answered with an HTTP error. The message leaves out the query, which may hold a signature."""
+
+    def __init__(self, status: int, url: str) -> None:
+        parts = urllib.parse.urlsplit(url)
+        super().__init__(f"HTTPS download failed (HTTP {status}) for https://{parts.hostname}{parts.path}")
+        self.status = status
+
+
 class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Prevents urllib from blindly following redirects without re-validating targets."""
 
@@ -168,7 +177,7 @@ def download_https_file(
                     next_url = urllib.parse.urljoin(current_url, location)
                     current_url = validate_https_url(next_url)
                     continue
-                raise ToolError(f"HTTPS download failed (HTTP {exc.code}) for {current_url}") from exc
+                raise HttpsDownloadError(exc.code, current_url) from exc
             finally:
                 exc.close()
         except urllib.error.URLError as exc:

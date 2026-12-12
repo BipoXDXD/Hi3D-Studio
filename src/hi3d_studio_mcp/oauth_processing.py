@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 from hi3d_studio_mcp.protocol import ToolError, ToolInputError
 from hi3d_studio_mcp.security import download_https_file, validate_https_url
+from hi3d_studio_mcp.task_links import quote_model
 
 LICENSES = ("private", "cc-by-4.0")
 MODEL_SOURCES = ("mesh", "model_url", "model_task_id", "model_file_token")
@@ -108,9 +109,9 @@ class QuoteLedger:
 class OAuthProcessing:
     """One of the paid cloud services: split, multicolor or relief."""
 
-    def __init__(self, kind: str, oauth, blender, ctx):
+    def __init__(self, kind: str, oauth, blender, ctx, *, links=None):
         self.kind, self.spec = kind, KINDS[kind]
-        self.oauth, self.blender, self.ctx = oauth, blender, ctx
+        self.oauth, self.blender, self.ctx, self.links = oauth, blender, ctx, links
         self.ledger = QuoteLedger(ctx, self.spec.folder, kind)
 
     def __call__(self, args):
@@ -183,7 +184,7 @@ class OAuthProcessing:
                     mesh = Path(tmp) / "scene.glb"
                     self.blender.call("export", {"path": str(mesh), "format": "glb"})
                 payload = {"model_file_token": upload_model_file(self.oauth, mesh), **payload}
-        return self.oauth.call_tool(self.spec.quote_tool, payload, timeout_s=180)
+        return quote_model(self.links, self.oauth, self.spec.quote_tool, payload)
 
     def _quote_images(self, args, payload) -> dict:
         local = [args["image"]] if args.get("image") else []
