@@ -35,7 +35,7 @@ Dated evidence is in [operational validation](validation-2026-11-29.md),
   `model_task_id` in texture, split and multicolor quotes ("asset download failed") and
   the model can no longer be downloaded from that link. Checked on 2026-12-12: all
   thirteen 3D tasks older than a day were refused; image links were not affected. Since
-  1.4.1 Studio reads the website's fresh link for the same task and uses it, after
+  1.5.0 Studio reads the website's fresh link for the same task and uses it, after
   checking that the website session belongs to the same account. Without that session
   the error says so; signing in with `auth_login_web`, or passing the GLB as `mesh`, works.
   A task younger than a day was not available to confirm the exact lifetime of the link.

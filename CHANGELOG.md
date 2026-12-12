@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.1 — 2026-12-12
+## 1.5.0 — 2026-12-12
 
 - Fixed: a finished 3D task could not be reused or downloaded about a day after it
   finished. The OAuth server keeps the link it signed at that moment and does not renew
