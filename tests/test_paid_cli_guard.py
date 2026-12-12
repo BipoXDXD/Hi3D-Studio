@@ -16,10 +16,8 @@ from hi3d_studio_mcp.web_bridge import Hi3DWebBridge, _find_cli_mjs, _find_node
 
 class PaidCliGuardTests(unittest.TestCase):
     def setUp(self):
-        try:
-            self.node = _find_node()
-        except ToolError:
-            self.skipTest("Existing Node required; this test never installs it")
+        # No test may be skipped: a missing Node is a failure that says what to install.
+        self.node = _find_node()
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
@@ -119,8 +117,8 @@ console.log(JSON.stringify(errors));
 
     def run_real_cli(self):
         cli = _find_cli_mjs()
-        if not cli:
-            self.skipTest("Optional installed official CLI unavailable; no installation attempted")
+        self.assertTrue(cli, "Install the official CLI (npm install --prefix <dir> @hi3d/hi3d-cli@2.1.2) "
+                             "and set HI3D_CLI_MJS to its bin/hi3d-cli.mjs; no test may be skipped")
         before = hashlib.sha256(Path(cli).read_bytes()).hexdigest()
         bridge = Hi3DWebBridge(node_bin=self.node, cli_mjs=cli)
         try:

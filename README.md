@@ -100,13 +100,13 @@ local outputs. Reload the MCP connection after installing code changes.
 ### Option 1: Run directly with `uvx` (recommended, zero manual venv setup)
 
 ```bash
-uvx --from git+https://github.com/BipoXDXD/hi3d-studio-mcp.git hi3d-studio-mcp --version
+uvx --from git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.4.0 hi3d-studio-mcp --version
 ```
 
 ### Option 2: Install globally or into an existing environment with `pip`
 
 ```bash
-pip install "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git"
+pip install "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.4.0"
 hi3d-studio-mcp --version
 ```
 
@@ -130,7 +130,7 @@ hi3d-studio-mcp --list-tools
 **CLI one-liner:**
 
 ```bash
-claude mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-studio-mcp.git hi3d-studio-mcp
+claude mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.4.0 hi3d-studio-mcp
 ```
 
 **Project-level `.mcp.json`** (or user-level **`~/.claude.json`** under `"mcpServers"`):
@@ -142,7 +142,7 @@ claude mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-st
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git",
+        "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.4.0",
         "hi3d-studio-mcp"
       ]
     }
@@ -155,7 +155,7 @@ claude mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-st
 **CLI one-liner:**
 
 ```bash
-codex mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-studio-mcp.git hi3d-studio-mcp
+codex mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.4.0 hi3d-studio-mcp
 ```
 
 **`~/.codex/config.toml`:**
@@ -165,7 +165,7 @@ codex mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-stu
 command = "uvx"
 args = [
   "--from",
-  "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git",
+  "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.4.0",
   "hi3d-studio-mcp"
 ]
 ```
@@ -179,7 +179,7 @@ args = [
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git",
+        "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.4.0",
         "hi3d-studio-mcp",
         "--workspace",
         "/path/to/your/3d-workspace"
@@ -213,7 +213,28 @@ an authenticated OAuth session for the same account. The Studio verifies both
 identities before using the CLI. A web-only login still supports web identity and
 balance checks, but not these guarded task operations.
 
-## Tool Catalog (60 Tools)
+## What 1.4.0 changes
+
+- **Image models:** Nano-Banana 2, Nano-Banana-Pro, Seedream v5.5, GPT Image 2.6 Flare and
+  GPT Image 2.6 Sunburst. GPT Image 2 and 2.5 no longer accept new tasks on Hi3D and are
+  refused locally with the name of their replacement.
+- **Nano-Banana 3** is in the website's model list but not in the OAuth server's, so it
+  runs only with `image_transport="web_native"` (4 points an image, 8 for four views,
+  when quoted on 2026-12-12). On the default route it is refused locally with that hint.
+- **Images have no quality or resolution setting on Hi3D.** Only the model, the aspect
+  ratio and the style can be chosen, and neither the quote nor the task reports a size.
+  A 1:1 GPT Image 2.6 Sunburst result measured 1024x1024 on 2026-12-12.
+- **3D quality level (`model_type`):** `quality` (default), `master`, `flash`; `balanced`
+  on v2.0. The older names `high_quality` and `fast` still work. Free quotes on
+  2026-12-12 for v3.0 with texture and PBR: flash 7, quality 45, master 145 points.
+- **Three paid cloud tools** next to their free local counterparts: `cloud_split_model`,
+  `cloud_multicolor_model`, `cloud_image_to_relief`. Each quotes for free and submits
+  at most once. They were checked with free live quotes only; no paid submission was
+  made, see [known limitations](docs/known-limitations.md).
+- The project is a uv project (`uv.lock`, Python 3.14 by default; 3.11+ supported).
+  The examples pin the release tag; use `uvx --python 3.14 --from ...@v1.4.0`.
+
+## Tool Catalog (63 Tools)
 
 ### 1. Hi3D Subscription Cloud Tools (20 tools)
 
@@ -236,6 +257,9 @@ balance checks, but not these guarded task operations.
 | `get_task_outputs` | Refresh output links for an OAuth task, optionally downloading and loading into Blender. |
 | `image_to_3d` | Generate 3D models from 1–4 images on subscription (`hi3dv3.0`, `hitem3dv2.1`, etc.) with `auto_load`. |
 | `retexture_model` | OAuth subscription retexturing: free `action=quote`, then paid `action=submit` with the approved quote and `confirmed=true`; no CLI fallback. |
+| `cloud_split_model` | **Paid** cloud split into printable parts (20 points when checked): free `action=quote`, then `action=submit` once with the approved quote and `confirmed=true`. The free local tool is `split_model`. |
+| `cloud_multicolor_model` | **Paid** cloud multi-color from a textured GLB (10 points when checked), same quote-then-submit flow. The free local tool is `multicolor_model`. |
+| `cloud_image_to_relief` | **Paid** cloud relief depth map (EXR) from an image (10 points when checked), same quote-then-submit flow. The free local tool is `image_to_relief`. |
 | `query_task` | Check/poll a task; on CLI 5xx, use Studio's live completed-record reader with task/account checks. No CLI patch, local cache, or paid generation. Optional download + Blender load. |
 | `download_asset` | Download a finished task or validated public HTTPS URL with optional `auto_load`. |
 | `text_to_3d` | One-step pipeline: 2D/4-view concept -> poll -> quote -> 3D v3.0 (`confirmed=true` required). |
@@ -274,7 +298,7 @@ balance checks, but not these guarded task operations.
 | `--workspace PATH` | Working directory for `.hi3d/` session state, checkpoints, renders, and default `hi3d-out/` exports. |
 | `--confine-workspace` | Validate managed paths against `--workspace`; combine with `--no-scripts`. This is not an OS sandbox. |
 | `--no-scripts` | Disable arbitrary Python execution in `blender_run_script`. |
-| `--list-tools` | Print the full 60-tool JSON catalog to stdout and exit. |
+| `--list-tools` | Print the full 63-tool JSON catalog to stdout and exit. |
 | `--version` | Print the package version and exit. |
 
 ### Environment Variables
@@ -330,16 +354,18 @@ and the published commit's CI result. This documentation update adds no producti
 code or tests; the real-Blender regressions were run locally, not by GitHub CI.
 
 ```bash
-# Run the full offline unit test suite (0 skips, warnings as errors)
-PYTHONPATH=src python3 -W error -m unittest discover -s tests -v
+# Run the full offline unit test suite in the uv environment (warnings as errors).
+# The script fails if any test is skipped.
+uv sync --locked
+scripts/test.sh -v
 
 # Verify CLI tool catalog
-PYTHONPATH=src python3 -m hi3d_studio_mcp --list-tools
+uv run hi3d-studio-mcp --list-tools
 
 # Run optional local end-to-end Blender integration tests (requires Blender installed)
-PYTHONPATH=src python3 -m unittest tests/integration_blender_e2e.py -v
-PYTHONPATH=src python3 -m unittest tests/integration_scope_regressions.py -v
-PYTHONPATH=src python3 -m unittest discover -s tests -p integration_skin_export.py -v
+uv run python -m unittest tests/integration_blender_e2e.py -v
+uv run python -m unittest tests/integration_scope_regressions.py -v
+uv run python -m unittest discover -s tests -p integration_skin_export.py -v
 ```
 
 ---

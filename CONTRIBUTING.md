@@ -14,25 +14,28 @@ with a reproducible bug and a focused regression test. Read the
 
 ## Development and checks
 
-Use Python 3.11+. If you choose to install development dependencies, create a
-virtual environment and install the checkout with `python -m pip install -e .`.
+Use Python 3.11+ (3.14 is the default in `.python-version`) and [uv](https://docs.astral.sh/uv/):
+`uv sync --locked` creates the environment from `uv.lock`.
 Agents must obtain permission before installing applications, dependencies or
 models on a user's computer. Never install a slicer merely to satisfy a test.
 
 With dependencies already available, run from the repository root:
 
 ```bash
-python scripts/check_repository.py
-PYTHONPATH=src python -W error -m unittest discover -s tests -v
-PYTHONPATH=src python -m hi3d_studio_mcp --list-tools
+uv run python scripts/check_repository.py
+scripts/test.sh -v
+uv run hi3d-studio-mcp --list-tools
 ```
 
-The `PYTHONPATH=src` examples use a POSIX shell; omit the prefix on PowerShell
-when using an editable installation. Optional integration tests require Blender
+No test may be skipped: `scripts/test.sh` fails unless the run ends with a bare `OK`.
+The paid-call guard tests start the official CLI against a local fixture server, so they
+need Node 18+ and `@hi3d/hi3d-cli` (for example
+`npm install --prefix ~/.local/share/hi3d-api @hi3d/hi3d-cli@2.1.2`, or set
+`HI3D_CLI_MJS` to its `bin/hi3d-cli.mjs`). Optional integration tests require Blender
 already installed:
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests -p 'integration_*.py' -v
+uv run python -m unittest discover -s tests -p 'integration_*.py' -v
 ```
 
 Use temporary workspaces and synthetic scenes. Never test against a user's live

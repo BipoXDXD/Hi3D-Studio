@@ -75,11 +75,11 @@ def tool(name,args=None):
  assert not res.get('isError'),texts
  return MultimodalResult(data,[ImageAttachment(x['data'],x['mimeType']) for x in imgs]) if imgs else data
 try:
- init=rpc('initialize',{'protocolVersion':'2024-11-05','capabilities':{},'clientInfo':{'name':'all-60-local','version':'1'}})
+ init=rpc('initialize',{'protocolVersion':'2024-11-05','capabilities':{},'clientInfo':{'name':'all-63-local','version':'1'}})
  from hi3d_studio_mcp import __version__
  assert init['serverInfo']['version']==__version__;record['server']=init['serverInfo']
  p.stdin.write(json.dumps({'jsonrpc':'2.0','method':'notifications/initialized'})+'\n');p.stdin.flush()
- catalog=rpc('tools/list',{})['tools'];assert len(catalog)==60
+ catalog=rpc('tools/list',{})['tools'];assert len(catalog)==63
  record['catalog']=[t['name'] for t in catalog];record['local_expected']=[t['name'] for t in catalog if t['name'].startswith('blender_') or t['name'] in localnames];assert len(record['local_expected'])==40
  (HERE/'catalog.json').write_text(json.dumps(catalog,indent=2));save()
  classes=[]

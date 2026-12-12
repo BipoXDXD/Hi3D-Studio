@@ -268,7 +268,7 @@ class BlenderStudioE2ETests(unittest.TestCase):
         lines = [json.loads(ln) for ln in proc.stdout.strip().splitlines() if ln.strip()]
         self.assertEqual(len(lines), 3)
         self.assertEqual(lines[0]["result"]["serverInfo"]["name"], "hi3d-studio-mcp")
-        self.assertEqual(len(lines[1]["result"]["tools"]), 60)
+        self.assertEqual(len(lines[1]["result"]["tools"]), 63)
         body = json.loads(lines[2]["result"]["content"][0]["text"])
         self.assertTrue(body["ready"])
 

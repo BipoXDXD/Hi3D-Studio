@@ -27,6 +27,11 @@ from hi3d_studio_mcp.protocol import (
 )
 from hi3d_studio_mcp.security import download_https_file, safe_filename_stem, validate_https_url
 from hi3d_studio_mcp.web_bridge import Hi3DWebBridge
+from hi3d_studio_mcp.catalog import (
+    DEFAULT_IMAGE_MODEL, DEFAULT_MODEL_TYPE, IMAGE_MODELS, IMAGE_OUTPUT_NOTE,
+    MODEL_TYPE_NOTE, MODEL_TYPES, MULTI_VIEW_IMAGE_MODELS, check_image_model,
+)
+from hi3d_studio_mcp.oauth_processing import OAuthProcessing
 from hi3d_studio_mcp.retexture_oauth import OAuthRetexture
 from hi3d_studio_mcp.task_recovery import TaskRecovery
 from hi3d_studio_mcp.native_image_web import NativeImageWeb
@@ -251,6 +256,7 @@ def build_cloud_tools(
         return oauth.call_tool("create_generation", {"quote_id": quote_id, "confirmed": True})
 
     def handle_quote_image_generation(args: dict[str, Any]) -> dict[str, Any]:
+        check_image_model(args.get("model_name", DEFAULT_IMAGE_MODEL), transport=image_transport(args))
         if image_transport(args) == "web_native":
             return native_images.quote(args)
         payload = {k: v for k, v in args.items() if v is not None and k not in ("image_paths", "image_transport")}
@@ -265,13 +271,14 @@ def build_cloud_tools(
         prompt = args.get("prompt")
         if not prompt:
             raise ToolInputError("prompt is required")
+        check_image_model(args.get("model_name", DEFAULT_IMAGE_MODEL), transport=image_transport(args))
         if image_transport(args) == "web_native":
             res = native_images.submit(args)
         else:
             payload: dict[str, Any] = {
                 "prompt": prompt,
                 "operation": args.get("operation", "text_to_image"),
-                "model_name": args.get("model_name", "Nano-Banana 2"),
+                "model_name": args.get("model_name", DEFAULT_IMAGE_MODEL),
                 "aspect_ratio": args.get("aspect_ratio", "1:1"),
                 "multi_view": bool(args.get("multi_view", False)),
             }
@@ -414,7 +421,24 @@ def build_cloud_tools(
     retexture_oauth = OAuthRetexture(oauth, blender, ctx)
 
     def handle_retexture_model(args: dict[str, Any]) -> Any:
-        result = retexture_oauth(args)
+        return _quoted_task(retexture_oauth, args)
+
+    cloud_split = OAuthProcessing("split", oauth, blender, ctx)
+    cloud_multicolor = OAuthProcessing("multicolor", oauth, blender, ctx)
+    cloud_relief = OAuthProcessing("relief", oauth, blender, ctx)
+
+    def handle_cloud_split_model(args: dict[str, Any]) -> Any:
+        return _quoted_task(cloud_split, args)
+
+    def handle_cloud_multicolor_model(args: dict[str, Any]) -> Any:
+        return _quoted_task(cloud_multicolor, args)
+
+    def handle_cloud_image_to_relief(args: dict[str, Any]) -> Any:
+        return _quoted_task(cloud_relief, args)
+
+    def _quoted_task(service: Any, args: dict[str, Any]) -> Any:
+        """Quote or submit; after a submission, optionally poll/download without ever resubmitting."""
+        result = service(args)
         task_id = result.get("task_id") or (result.get("task") or {}).get("task_id")
         if result.get("submitted") and task_id and any(args.get(k) for k in ("poll", "download", "auto_load")):
             try:
@@ -553,6 +577,8 @@ def build_cloud_tools(
                 "text_to_3d spends subscription credits for BOTH 2D concept + 3D generation. "
                 "Pass confirmed=true after user approval."
             )
+        image_model = check_image_model(
+            args.get("image_model", DEFAULT_IMAGE_MODEL), transport=image_transport(args), multi_view_only=True)
         generation_cap = args.get("generation_max_points")
         if generation_cap is not None and (
             type(generation_cap) not in (int, float)
@@ -567,7 +593,7 @@ def build_cloud_tools(
             image_args = {
                 "prompt": prompt,
                 "operation": "text_to_image",
-                "model_name": args.get("image_model", "Nano-Banana 2"),
+                "model_name": image_model,
                 "multi_view": bool(args.get("multi_view", True)),
                 "aspect_ratio": "1:1",
                 **({"style": args["style"]} if args.get("style") else {}),
@@ -605,7 +631,7 @@ def build_cloud_tools(
             # Quote 3D generation from the completed 2D task
             quote_args: dict[str, Any] = {
                 "version": args.get("version", "v3.0"),
-                "model_type": args.get("model_type", "high_quality"),
+                "model_type": args.get("model_type", DEFAULT_MODEL_TYPE),
                 "generation_type": args.get("generation_type", "model_with_texture"),
                 "pbr": bool(args.get("pbr", True)),
                 "license": args.get("license", "private"),
@@ -795,7 +821,7 @@ def build_cloud_tools(
                     },
                     "prompt": {"type": "string"},
                     "version": {"type": "string", "enum": ["v3.0", "v2.1", "v2.0"], "default": "v3.0"},
-                    "model_type": {"type": "string", "enum": ["high_quality", "master", "fast", "balanced"], "default": "high_quality"},
+                    "model_type": {"type": "string", "enum": list(MODEL_TYPES), "default": DEFAULT_MODEL_TYPE, "description": MODEL_TYPE_NOTE},
                     "generation_type": {"type": "string", "enum": ["model_with_texture", "model_only"], "default": "model_with_texture"},
                     "pbr": {"type": "boolean", "default": True},
                     "license": {"type": "string", "enum": ["private", "cc-by-4.0"], "default": "private"},
@@ -822,7 +848,8 @@ def build_cloud_tools(
             name="quote_image_generation",
             description=("Free credit quote for subscription 2D images. For native text-to-image styles use "
                          "image_transport='web_native': verifies the same OAuth/web account and current website "
-                         "price, and returns a one-use quote_id. OAuth remains the default route."),
+                         "price, and returns a one-use quote_id. OAuth remains the default route. "
+                         + IMAGE_OUTPUT_NOTE),
             input_schema={
                 "type": "object",
                 "properties": {
@@ -835,7 +862,7 @@ def build_cloud_tools(
                     "presets": {"type": "array", "items": {"type": "string"}},
                     "prompt": {"type": "string"},
                     "operation": {"type": "string", "enum": ["text_to_image", "edit"], "default": "text_to_image"},
-                    "model_name": {"type": "string", "enum": ["Nano-Banana 2", "Nano-Banana-Pro", "Seedream v5.5", "GPT Image 2", "GPT Image 2.5"], "default": "Nano-Banana 2"},
+                    "model_name": {"type": "string", "enum": list(IMAGE_MODELS), "default": DEFAULT_IMAGE_MODEL},
                     "aspect_ratio": {"type": "string", "enum": ["1:1", "16:9", "9:16", "4:3", "3:4"], "default": "1:1"},
                     "multi_view": {"type": "boolean", "default": False},
                     "style": {"type": "string", "enum": ["", "stone-sculpture", "sci-fi-armor", "steampunk", "filigree-ivory", "urban-art"]},
@@ -850,10 +877,10 @@ def build_cloud_tools(
             name="generate_image",
             description=(
                 "Generate 2D concept art or dedicated 4-view multi-view sheets on your Hi3D subscription "
-                "(Nano-Banana 2/Pro, GPT Image 2/2.5, Seedream v5.5). For native style presets, choose "
+                "(Nano-Banana 2/Pro, GPT Image 2.6 Flare/Sunburst, Seedream v5.5; Nano-Banana 3 on web_native). For native style presets, choose "
                 "image_transport='web_native' BEFORE submission and supply its quote_id plus confirmed=true. "
                 "This uses the official website subscription, not an automatic retry after OAuth error 1003. "
-                "Auto-saves completed PNGs locally and returns previews."
+                "Auto-saves completed PNGs locally and returns previews. " + IMAGE_OUTPUT_NOTE
             ),
             input_schema={
                 "type": "object",
@@ -866,7 +893,7 @@ def build_cloud_tools(
                     "confirmed": {"type": "boolean", "default": False, "description": "Required true for a paid web_native submission."},
                     "max_points": {"type": "number", "exclusiveMinimum": 0},
                     "prompt": {"type": "string"},
-                    "model_name": {"type": "string", "enum": ["Nano-Banana 2", "Nano-Banana-Pro", "Seedream v5.5", "GPT Image 2", "GPT Image 2.5"], "default": "Nano-Banana 2"},
+                    "model_name": {"type": "string", "enum": list(IMAGE_MODELS), "default": DEFAULT_IMAGE_MODEL},
                     "aspect_ratio": {"type": "string", "enum": ["1:1", "16:9", "9:16", "4:3", "3:4"], "default": "1:1"},
                     "multi_view": {"type": "boolean", "default": False},
                     "style": {"type": "string", "enum": ["", "stone-sculpture", "sci-fi-armor", "steampunk", "filigree-ivory", "urban-art"]},
@@ -886,7 +913,8 @@ def build_cloud_tools(
             name="edit_image",
             description=("Edit a local image or historical task image on your subscription. OAuth is the default. "
                          "The explicit web_native route requires its quote_id and confirmed=true; its EDIT "
-                         "contract supports edit presets, not the five text-to-image style selectors."),
+                         "contract supports edit presets, not the five text-to-image style selectors. "
+                         + IMAGE_OUTPUT_NOTE),
             input_schema={
                 "type": "object",
                 "properties": {
@@ -902,7 +930,7 @@ def build_cloud_tools(
                     "image_paths": {"type": "array", "items": {"type": "string"}, "maxItems": 4},
                     "source_task_id": {"type": "string"},
                     "source_image_index": {"type": "integer", "minimum": 0, "maximum": 29},
-                    "model_name": {"type": "string", "enum": ["Nano-Banana 2", "Nano-Banana-Pro", "Seedream v5.5", "GPT Image 2", "GPT Image 2.5"], "default": "Nano-Banana 2"},
+                    "model_name": {"type": "string", "enum": list(IMAGE_MODELS), "default": DEFAULT_IMAGE_MODEL},
                     "aspect_ratio": {"type": "string", "enum": ["1:1", "16:9", "9:16", "4:3", "3:4"], "default": "1:1"},
                     "out": {"type": "string"},
                     "name": {"type": "string"},
@@ -1051,6 +1079,100 @@ def build_cloud_tools(
             handler=handle_retexture_model,
         ),
         ToolDefinition(
+            name="cloud_split_model",
+            description=(
+                "PAID cloud service: split a model into printable parts on the Hi3D subscription "
+                "(20 points when checked on 2026-12-12; the quote is the price). The free local tool is split_model. "
+                "Default action=quote uploads the input and returns a FREE exact quote; nothing is submitted. After user approval call action=submit with that quote_id and confirmed=true (PAID). Each quote can be attempted only once: after an unclear result check the task, never requote to retry. OAuth subscription route only; no CLI web or Open API fallback."
+            ),
+            input_schema={
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "enum": ["quote", "submit"], "default": "quote"},
+                    "quote_id": {"type": "string", "minLength": 1, "maxLength": 256},
+                    "confirmed": {"type": "boolean", "default": False},
+                    "mesh": {"type": "string", "description": "GLB/STL/OBJ path or https URL, at most 200 MiB; omit every model source to use the current Blender scene."},
+                    "model_url": {"type": "string"},
+                    "model_task_id": {"type": "string", "description": "A finished model task of this account. If the server cannot fetch it (seen on 2026-12-12), download that task's GLB and pass it as mesh."},
+                    "model_file_token": {"type": "string"},
+                    "split_type": {"type": "string", "enum": ["character", "general"], "default": "character"},
+                    "template": {"type": "string", "enum": ["a", "b", "c", "d", "e", "f"], "description": "Character part template; only with split_type=character. Server default: a."},
+                    "level": {"type": "string", "enum": ["low", "medium", "high"], "description": "Split detail; only with split_type=general. Server default: medium."},
+                    "license": {"type": "string", "enum": ["private", "cc-by-4.0"], "default": "private"},
+                    "poll": {"type": "boolean", "default": False},
+                    "poll_timeout_s": {"type": "integer", "default": 1800},
+                    "download": {"type": "boolean", "default": False},
+                    "auto_load": {"type": "boolean", "default": False},
+                    "out": {"type": "string"},
+                    "name": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+            handler=handle_cloud_split_model,
+        ),
+        ToolDefinition(
+            name="cloud_multicolor_model",
+            description=(
+                "PAID cloud service: turn a textured GLB into a multi-color model on the Hi3D subscription "
+                "(10 points when checked on 2026-12-12; the quote is the price). The free local tool is multicolor_model. "
+                "Default action=quote uploads the input and returns a FREE exact quote; nothing is submitted. After user approval call action=submit with that quote_id and confirmed=true (PAID). Each quote can be attempted only once: after an unclear result check the task, never requote to retry. OAuth subscription route only; no CLI web or Open API fallback."
+            ),
+            input_schema={
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "enum": ["quote", "submit"], "default": "quote"},
+                    "quote_id": {"type": "string", "minLength": 1, "maxLength": 256},
+                    "confirmed": {"type": "boolean", "default": False},
+                    "mesh": {"type": "string", "description": "GLB/STL/OBJ path or https URL, at most 200 MiB; omit every model source to use the current Blender scene."},
+                    "model_url": {"type": "string"},
+                    "model_task_id": {"type": "string", "description": "A finished model task of this account. If the server cannot fetch it (seen on 2026-12-12), download that task's GLB and pass it as mesh."},
+                    "model_file_token": {"type": "string"},
+                    "license": {"type": "string", "enum": ["private", "cc-by-4.0"], "default": "private"},
+                    "poll": {"type": "boolean", "default": False},
+                    "poll_timeout_s": {"type": "integer", "default": 1800},
+                    "download": {"type": "boolean", "default": False},
+                    "auto_load": {"type": "boolean", "default": False},
+                    "out": {"type": "string"},
+                    "name": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+            handler=handle_cloud_multicolor_model,
+        ),
+        ToolDefinition(
+            name="cloud_image_to_relief",
+            description=(
+                "PAID cloud service: make a relief depth map (EXR) from an image on the Hi3D subscription "
+                "(10 points when checked on 2026-12-12; the quote is the price). The result is a depth map, "
+                "not a printable mesh. The free local tool is image_to_relief. "
+                "Default action=quote uploads the input and returns a FREE exact quote; nothing is submitted. After user approval call action=submit with that quote_id and confirmed=true (PAID). Each quote can be attempted only once: after an unclear result check the task, never requote to retry. OAuth subscription route only; no CLI web or Open API fallback."
+            ),
+            input_schema={
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "enum": ["quote", "submit"], "default": "quote"},
+                    "quote_id": {"type": "string", "minLength": 1, "maxLength": 256},
+                    "confirmed": {"type": "boolean", "default": False},
+                    "image": {"type": "string", "description": "Local image path or https URL (PNG/JPEG/WebP)."},
+                    "file_tokens": {"type": "array", "items": {"type": "string"}, "maxItems": 4},
+                    "source_images": {"type": "array", "maxItems": 4, "items": {
+                        "type": "object", "properties": {"task_id": {"type": "string"},
+                        "image_index": {"type": "integer", "minimum": 0, "maximum": 29}},
+                        "required": ["task_id"], "additionalProperties": False}},
+                    "remove_background": {"type": "boolean", "default": True},
+                    "license": {"type": "string", "enum": ["private", "cc-by-4.0"], "default": "private"},
+                    "poll": {"type": "boolean", "default": False},
+                    "poll_timeout_s": {"type": "integer", "default": 1800},
+                    "download": {"type": "boolean", "default": False},
+                    "auto_load": {"type": "boolean", "default": False},
+                    "out": {"type": "string"},
+                    "name": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+            handler=handle_cloud_image_to_relief,
+        ),
+        ToolDefinition(
             name="query_task",
             description="Check or poll a Hi3D web-session task and optionally download + auto_load into Blender. On CLI 5xx, Studio reads the live completed record, verifies task/account ownership, and returns fresh GLB links without local cache or paid generation. This fallback is built into Studio and requires no CLI patch.",
             input_schema={
@@ -1106,10 +1228,10 @@ def build_cloud_tools(
                     "prompt": {"type": "string"},
                     "confirmed": {"type": "boolean"},
                     "multi_view": {"type": "boolean", "default": True},
-                    "image_model": {"type": "string", "enum": ["Nano-Banana 2", "Nano-Banana-Pro", "GPT Image 2", "GPT Image 2.5"], "default": "Nano-Banana 2"},
+                    "image_model": {"type": "string", "enum": list(MULTI_VIEW_IMAGE_MODELS), "default": DEFAULT_IMAGE_MODEL},
                     "style": {"type": "string", "enum": ["", "stone-sculpture", "sci-fi-armor", "steampunk", "filigree-ivory", "urban-art"]},
                     "version": {"type": "string", "enum": ["v3.0", "v2.1", "v2.0"], "default": "v3.0"},
-                    "model_type": {"type": "string", "enum": ["high_quality", "master", "fast", "balanced"], "default": "high_quality"},
+                    "model_type": {"type": "string", "enum": list(MODEL_TYPES), "default": DEFAULT_MODEL_TYPE, "description": MODEL_TYPE_NOTE},
                     "generation_type": {"type": "string", "enum": ["model_with_texture", "model_only"], "default": "model_with_texture"},
                     "pbr": {"type": "boolean", "default": True},
                     "license": {"type": "string", "enum": ["private", "cc-by-4.0"], "default": "private"},

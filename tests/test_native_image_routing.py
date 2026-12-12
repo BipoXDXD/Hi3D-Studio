@@ -43,6 +43,13 @@ class NativeImageRoutingTests(unittest.TestCase):
         self.oauth.call_tool.assert_not_called()
         self.oauth.upload_local_image.assert_not_called()
 
+    def test_website_only_model_reaches_the_native_route(self):
+        self.native.quote.return_value = {'quote_id': 'native-quote', 'estimated_points': 4}
+        args = {'prompt': 'A blue toy robot.', 'model_name': 'Nano-Banana 3', 'image_transport': 'web_native'}
+        self.assertEqual(self.call('quote_image_generation', args)['quote_id'], 'native-quote')
+        self.native.quote.assert_called_once_with(args)
+        self.oauth.call_tool.assert_not_called()
+
     def test_native_submission_failure_never_falls_back_to_oauth(self):
         self.native.submit.side_effect = ToolError('Submission uncertain; do not retry')
         with self.assertRaisesRegex(ToolError, 'uncertain'):

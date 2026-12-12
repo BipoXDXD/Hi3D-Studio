@@ -8,7 +8,7 @@ Uses the documented public OAuth 2.1 discovery endpoints of agent.hi3d.ai:
 
 This unlocks the subscription features exclusive to agent.hi3d.ai/mcp:
   - 2D text-to-image, image editing, and dedicated multi-view generation
-    (Nano-Banana 2, Nano-Banana-Pro, Seedream v4.5, GPT Image 2)
+    (Nano-Banana 2, Nano-Banana-Pro, Seedream v5.5, GPT Image 2.6 Flare/Sunburst)
   - Exact server-side credit quotes (quote_generation / quote_image_generation)
   - Account history (list_tasks) and historical image reuse (source_images)
 """

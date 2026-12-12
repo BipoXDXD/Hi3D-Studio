@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.4.0 — 2026-12-12
+
+Checked against the live server (`tools/list`, `get_capabilities`, free quotes) on
+2026-12-12. No paid submission was made.
+
+- Image models follow the server: Nano-Banana 2, Nano-Banana-Pro, Seedream v5.5,
+  GPT Image 2.6 Flare and GPT Image 2.6 Sunburst. GPT Image 2 and 2.5, which the server
+  now refuses, are rejected locally with the name of their replacement, before any
+  upload or server call. Until now the tools offered only names the server refuses.
+- Nano-Banana 3, which only the website offers, is accepted with
+  `image_transport="web_native"` and refused on the OAuth route with that hint.
+- The image tools say plainly that Hi3D has no quality or resolution setting for images
+  (neither the OAuth server nor the website's model list has one).
+- `model_type` uses the product names: `quality` (new default, same price and server
+  level as the old `high_quality`), `master`, `flash`, `balanced`. `high_quality` and
+  `fast` are still accepted.
+- New paid cloud tools `cloud_split_model`, `cloud_multicolor_model` and
+  `cloud_image_to_relief` (63 tools): free `action=quote`, then `action=submit` once with
+  the approved `quote_id` and `confirmed=true`. A quote of one tool cannot be submitted
+  by another, and an unclear submission is never replayed. The free local tools keep
+  their names.
+- `retexture_model` shares the same once-only quote record; its behaviour is unchanged.
+- uv project: `uv.lock`, `.python-version` (3.14), `scripts/test.sh`. No test may be
+  skipped: the script fails unless the run ends with a bare `OK`, and the paid-call guard
+  tests fail, instead of skipping, when Node or the official CLI is missing. CI installs
+  the official CLI and runs the whole suite.
+- Not confirmed: results of a paid cloud split, multicolor or relief, and their polling
+  and download. See [known limitations](docs/known-limitations.md).
+
 ## 1.3.5 — 2026-11-29
 
 - Consolidate real-call evidence for all 60 tool names, including isolated real

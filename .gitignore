@@ -13,3 +13,4 @@ hi3d-out/
 .ruff_cache/
 .env
 .env.*
+work/

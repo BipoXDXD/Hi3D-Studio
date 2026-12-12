@@ -1,28 +1,20 @@
 """Subscription OAuth texture quotes and explicit, at-most-once submission."""
 from __future__ import annotations
 
-import base64
-import hashlib
-import json
 import math
 from pathlib import Path
 import tempfile
 from urllib.parse import urlsplit
 
-from hi3d_studio_mcp.protocol import ToolError, ToolInputError
+from hi3d_studio_mcp.oauth_processing import QuoteLedger, upload_model_file
+from hi3d_studio_mcp.protocol import ToolInputError
 from hi3d_studio_mcp.security import download_https_file, validate_https_url
 
 
 class OAuthRetexture:
     def __init__(self, oauth, blender, ctx):
         self.oauth, self.blender, self.ctx = oauth, blender, ctx
-
-    def _receipt(self, quote_id):
-        if not isinstance(quote_id, str) or not 1 <= len(quote_id) <= 256:
-            raise ToolInputError("A valid quote_id is required")
-        root = self.ctx.state_dir / "oauth-texture-quotes"
-        root.mkdir(mode=0o700, exist_ok=True)
-        return root / (hashlib.sha256(quote_id.encode()).hexdigest() + ".json")
+        self.ledger = QuoteLedger(ctx, "oauth-texture-quotes", "texture")
 
     def __call__(self, args):
         action = args.get("action", "quote")
@@ -84,20 +76,9 @@ class OAuthRetexture:
                 if mesh is None:
                     mesh = tmp / "scene.glb"
                     self.blender.call("export", {"path": str(mesh), "format": "glb"})
-                if mesh.suffix.lower() not in (".glb", ".stl", ".obj") or not 0 < mesh.stat().st_size <= 200 * 1024 * 1024:
-                    raise ToolInputError("OAuth model upload requires GLB/STL/OBJ, at most 200 MiB")
-                uploaded = self.oauth.call_tool("upload_model", {
-                    "filename": mesh.name, "model_base64": base64.b64encode(mesh.read_bytes()).decode("ascii")}, timeout_s=180)
-                token = uploaded.get("model_file_token") or uploaded.get("file_token") or (uploaded.get("data") or {}).get("file_token")
-                if not token:
-                    raise ToolError("OAuth upload_model returned no model token")
-                payload["model_file_token"] = token
+                payload["model_file_token"] = upload_model_file(self.oauth, mesh)
             quote = self.oauth.call_tool("quote_texture", payload, timeout_s=180)
-        quote_id = quote.get("quote_id")
-        receipt = self._receipt(quote_id)
-        with receipt.open("x") as f:
-            json.dump({"quote_id": quote_id, "quote": quote}, f)
-        receipt.chmod(0o600)
+        self.ledger.record(quote)
         return {**quote, "action": "quote", "submitted": False, "auth_source": "oauth",
                 "next_step": "After explicit approval of this quote, call action=submit, quote_id=<this quote>, confirmed=true. No generation was submitted."}
 
@@ -107,17 +88,9 @@ class OAuthRetexture:
         allowed = {"action", "quote_id", "confirmed", "poll", "poll_timeout_s", "download", "auto_load", "out", "name"}
         if set(args) - allowed:
             raise ToolInputError("Submit only the approved quote_id; do not change quoted model/image/texture parameters")
-        receipt = self._receipt(args.get("quote_id"))
-        if not receipt.is_file():
-            raise ToolInputError("Unknown local texture quote; first use action=quote in this workspace")
-        # Durable exclusive marker prevents another process or a timeout retry from charging again.
-        attempt = receipt.with_suffix(".attempt.json")
-        try:
-            with attempt.open("x") as f:
-                json.dump({"quote_id": args["quote_id"], "state": "submission_started"}, f)
-            attempt.chmod(0o600)
-        except FileExistsError as exc:
-            raise ToolError("This quote has already been submitted or attempted; do not resubmit. Check its existing task/result.") from exc
-        result = self.oauth.call_tool("create_texture", {"quote_id": args["quote_id"], "confirmed": True}, timeout_s=180)
-        attempt.write_text(json.dumps({"quote_id": args["quote_id"], "state": "response_received", "result": result}))
+        quote_id = args.get("quote_id")
+        result = self.ledger.submit_once(
+            quote_id,
+            lambda: self.oauth.call_tool("create_texture", {"quote_id": quote_id, "confirmed": True}, timeout_s=180),
+        )
         return {**result, "action": "submit", "submitted": True, "auth_source": "oauth"}

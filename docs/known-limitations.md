@@ -24,6 +24,19 @@ Dated evidence is in [operational validation](validation-2026-11-29.md),
   identity verification in addition to CLI web login. The guard is intentional.
 - Paid errors can be ambiguous. Do not automatically retry or restart a text-to-3D
   pipeline after a later failure. Inspect known task IDs and recover outputs first.
+- Images have no quality or resolution setting on Hi3D (checked against the server's
+  tool list on 2026-12-12): only the model, the aspect ratio and the style can be chosen,
+  and neither the quote nor the task reports a size. One 1:1 GPT Image 2.6 Sunburst
+  result measured 1024x1024; other aspect ratios were not measured.
+- Nano-Banana 3 is offered by the website only (`image_transport="web_native"`), not by
+  the OAuth server. It was checked with free quotes; no image was generated with it.
+- On 2026-12-12 the server refused `model_task_id` as a model source for texture, split
+  and multicolor quotes ("asset download failed") for three finished tasks, including
+  through the unchanged 1.3.5 retexture path. Uploading the GLB (`mesh`) worked.
+- `cloud_split_model`, `cloud_multicolor_model` and `cloud_image_to_relief` (1.4.0) were
+  checked with free live quotes only (20, 10 and 10 points). No paid submission was made,
+  so the shape of their results, and polling or downloading them through `oauth_get_task`
+  (several parts, EXR), is not confirmed.
 - Hi3D controls prices, queues, available models, asset links and topology counts.
   Historical tests do not guarantee future availability or exact polygon counts.
 
@@ -42,5 +55,5 @@ Dated evidence is in [operational validation](validation-2026-11-29.md),
 - Slicer handoff requires an installed application. It does not install one or
   validate G-code. Optional neural/rendering dependencies need installation approval.
 - Path confinement is not a sandbox; see [Security](../SECURITY.md).
-- The 60-tool matrix covers real operations, not every input, format, client,
+- The 60-tool matrix (1.3.5) covers real operations, not every input, format, client,
   combination of parameters or clean installation.

@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+env:
+  UV_VERSION: "0.13.13"
+  UV_PYTHON_DOWNLOADS: never
+  HI3D_CLI_VERSION: "2.1.2"
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -27,6 +32,10 @@ jobs:
           - os: windows-latest
             python-version: "3.14"
 
+    env:
+      # Overrides .python-version (3.14) so each job tests its matrix version.
+      UV_PYTHON: ${{ matrix.python-version }}
+
     defaults:
       run:
         shell: bash
@@ -41,19 +50,34 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      - name: Install uv
+        run: python -m pip install "uv==${UV_VERSION}"
+
       - name: Check repository documentation and metadata
         run: python scripts/check_repository.py
 
-      - name: Build and install wheel
+      - name: Check the lock file and sync the locked environment
+        run: |
+          uv lock --check
+          uv sync --locked
+
+      - name: Build the wheel, check its contents and install it
         run: |
           python -m pip wheel --no-deps --wheel-dir dist .
-          python -c "import pathlib, zipfile; wheel = next(pathlib.Path('dist').glob('*.whl')); z = zipfile.ZipFile(wheel); assert any(p.endswith('/NOTICE.md') for p in z.namelist()), 'Third-party license missing from wheel'; z.close()"
+          python -c "import pathlib, zipfile; wheel = next(pathlib.Path('dist').glob('*.whl')); z = zipfile.ZipFile(wheel); names = z.namelist(); assert any(p.endswith('/NOTICE.md') for p in names), 'Third-party license missing from wheel'; assert any(p.endswith('/paid_cli_guard.mjs') for p in names), 'Paid-call guard missing from wheel'; z.close()"
           python -m pip install dist/*.whl
 
-      - name: Run unit tests
-        run: python -W error -m unittest discover -s tests -v
-
-      - name: CLI smoke tests
+      - name: Install the official CLI used by the paid-call guard tests
         run: |
+          npm install --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/hi3d-cli" "@hi3d/hi3d-cli@${HI3D_CLI_VERSION}"
+          echo "HI3D_CLI_MJS=$RUNNER_TEMP/hi3d-cli/node_modules/@hi3d/hi3d-cli/bin/hi3d-cli.mjs" >> "$GITHUB_ENV"
+
+      - name: Run unit tests (scripts/test.sh fails if any test is skipped)
+        run: scripts/test.sh -v
+
+      - name: CLI smoke tests (locked environment and installed wheel)
+        run: |
+          uv run --locked hi3d-studio-mcp --version
+          uv run --locked hi3d-studio-mcp --list-tools | python -c "import json, sys; data = json.load(sys.stdin); assert data['count'] == 63, data['count']; assert len({tool['name'] for tool in data['tools']}) == 63"
           hi3d-studio-mcp --version
-          hi3d-studio-mcp --list-tools | python -c "import json, sys; data = json.load(sys.stdin); assert data['count'] == 60, data['count']; assert len(data['tools']) == 60"
+          hi3d-studio-mcp --list-tools | python -c "import json, sys; data = json.load(sys.stdin); assert data['count'] == 63, data['count']"
