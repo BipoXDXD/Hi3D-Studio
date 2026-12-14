@@ -100,13 +100,13 @@ local outputs. Reload the MCP connection after installing code changes.
 ### Option 1: Run directly with `uvx` (recommended, zero manual venv setup)
 
 ```bash
-uvx --from git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.5.0 hi3d-studio-mcp --version
+uvx --from git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.6.0 hi3d-studio-mcp --version
 ```
 
 ### Option 2: Install globally or into an existing environment with `pip`
 
 ```bash
-pip install "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.5.0"
+pip install "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.6.0"
 hi3d-studio-mcp --version
 ```
 
@@ -130,7 +130,7 @@ hi3d-studio-mcp --list-tools
 **CLI one-liner:**
 
 ```bash
-claude mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.5.0 hi3d-studio-mcp
+claude mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.6.0 hi3d-studio-mcp
 ```
 
 **Project-level `.mcp.json`** (or user-level **`~/.claude.json`** under `"mcpServers"`):
@@ -142,7 +142,7 @@ claude mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-st
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.5.0",
+        "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.6.0",
         "hi3d-studio-mcp"
       ]
     }
@@ -155,7 +155,7 @@ claude mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-st
 **CLI one-liner:**
 
 ```bash
-codex mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.5.0 hi3d-studio-mcp
+codex mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.6.0 hi3d-studio-mcp
 ```
 
 **`~/.codex/config.toml`:**
@@ -165,7 +165,7 @@ codex mcp add hi3d-studio -- uvx --from git+https://github.com/BipoXDXD/hi3d-stu
 command = "uvx"
 args = [
   "--from",
-  "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.5.0",
+  "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.6.0",
   "hi3d-studio-mcp"
 ]
 ```
@@ -179,7 +179,7 @@ args = [
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.5.0",
+        "git+https://github.com/BipoXDXD/hi3d-studio-mcp.git@v1.6.0",
         "hi3d-studio-mcp",
         "--workspace",
         "/path/to/your/3d-workspace"
@@ -234,8 +234,11 @@ balance checks, but not these guarded task operations.
 - **1.5.0:** a 3D task older than about a day can be reused (`model_task_id`) and
   downloaded again. The server's stored link expires; Studio uses the website's fresh
   link for the same task. See [known limitations](docs/known-limitations.md).
+- **1.6.0:** trimmed 3 redundant tools (`blender_export_3mf`, `oauth_status`, `depth_setup`)
+  bringing the catalog to **60 tools** with no feature loss (`blender_export(format="3mf")`,
+  `who_am_i()["oauth_bridge"]`, and automatic `image_to_relief(depth_mode="neural")` setup).
 - The project is a uv project (`uv.lock`, Python 3.14 by default; 3.11+ supported).
-  The examples pin the release tag; use `uvx --python 3.14 --from ...@v1.5.0`.
+  The examples pin the release tag; use `uvx --python 3.14 --from ...@v1.6.0`.
 
 ## Tool Catalog (60 Tools)
 

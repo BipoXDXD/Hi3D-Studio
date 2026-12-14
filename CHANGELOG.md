@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 — 2026-12-14
+
+- Removed 3 redundant tools to streamline the catalog back to **60 tools** with zero loss of capability:
+  - `blender_export_3mf`: exact subset of `blender_export(format="3mf", threemf_mode=..., white_model=...)`.
+  - `oauth_status`: already returned in full under `who_am_i()["oauth_bridge"]`.
+  - `depth_setup`: already runs automatically via `image_to_relief(depth_mode="neural")` (`auto_setup=True`).
+
 ## 1.5.0 — 2026-12-12
 
 - Fixed: a finished 3D task could not be reused or downloaded about a day after it
