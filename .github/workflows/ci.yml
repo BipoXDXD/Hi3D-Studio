@@ -78,6 +78,6 @@ jobs:
       - name: CLI smoke tests (locked environment and installed wheel)
         run: |
           uv run --locked hi3d-studio-mcp --version
-          uv run --locked hi3d-studio-mcp --list-tools | python -c "import json, sys; data = json.load(sys.stdin); assert data['count'] == 63, data['count']; assert len({tool['name'] for tool in data['tools']}) == 63"
+          uv run --locked hi3d-studio-mcp --list-tools | python -c "import json, sys; data = json.load(sys.stdin); assert data['count'] == 60, data['count']; assert len({tool['name'] for tool in data['tools']}) == 60"
           hi3d-studio-mcp --version
-          hi3d-studio-mcp --list-tools | python -c "import json, sys; data = json.load(sys.stdin); assert data['count'] == 63, data['count']"
+          hi3d-studio-mcp --list-tools | python -c "import json, sys; data = json.load(sys.stdin); assert data['count'] == 60, data['count']"
