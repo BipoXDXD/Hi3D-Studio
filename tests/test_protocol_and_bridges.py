@@ -30,13 +30,15 @@ from hi3d_studio_mcp.web_bridge import Hi3DWebBridge
 
 
 class ProtocolAndRegistryTests(unittest.TestCase):
-    def test_default_registry_has_63_unique_tools_and_valid_schemas(self) -> None:
+    def test_default_registry_has_60_unique_tools_and_valid_schemas(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             reg, drv = build_default_registry(ctx=WorkspaceContext(tmp))
             try:
                 tools = reg.list_tools()
-                self.assertEqual(len(tools), 63)
+                self.assertEqual(len(tools), 60)
                 names = {t["name"] for t in tools}
+                for removed in ("blender_export_3mf", "oauth_status", "depth_setup"):
+                    self.assertNotIn(removed, names)
                 for expected in (
                     "who_am_i",
                     "balance",
@@ -45,7 +47,6 @@ class ProtocolAndRegistryTests(unittest.TestCase):
                     "retexture_model",
                     "generate_image",
                     "text_to_3d",
-                    "depth_setup",
                     "image_to_relief",
                     "split_model",
                     "multicolor_model",
@@ -58,7 +59,7 @@ class ProtocolAndRegistryTests(unittest.TestCase):
                     "blender_render_contact_sheet",
                     "blender_render_turntable",
                     "blender_maker_preset",
-                    "blender_export_3mf",
+                    "blender_export",
                     "blender_checkpoint",
                     "blender_lod_chain",
                     "blender_auto_rig",
@@ -713,8 +714,8 @@ class CrossOSAndCliTests(unittest.TestCase):
                 code = main(["--workspace", tmp, "--list-tools"])
             self.assertEqual(code, 0)
             data = json.loads(buf.getvalue())
-            self.assertEqual(data["count"], 63)
-            self.assertEqual(len(data["tools"]), 63)
+            self.assertEqual(data["count"], 60)
+            self.assertEqual(len(data["tools"]), 60)
 
     def test_cross_os_depth_python_and_slicer_detection(self) -> None:
         from hi3d_studio_mcp.depth_neural import NeuralDepthEngine, _find_depth_python

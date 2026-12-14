@@ -239,7 +239,7 @@ class CloudProcessingRegistryTests(unittest.TestCase):
             ctx=WorkspaceContext(self.tmp.name), oauth=self.oauth, web=self.web, blender=self.blender)
 
     def test_the_three_tools_are_registered_and_quote_on_the_oauth_route(self):
-        self.assertEqual(len(self.registry.list_tools()), 63)
+        self.assertEqual(len(self.registry.list_tools()), 60)
         for name, upstream in self.NAMES.items():
             with self.subTest(tool=name):
                 self.oauth.call_tool.reset_mock()

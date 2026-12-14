@@ -195,9 +195,6 @@ def build_cloud_tools(
             timeout_s=int(args.get("timeout_s", 300)),
         )
 
-    def handle_oauth_status(_: dict[str, Any]) -> dict[str, Any]:
-        return oauth.status()
-
     def handle_oauth_login(args: dict[str, Any]) -> dict[str, Any]:
         return oauth.login(
             open_browser=bool(args.get("open_browser", True)),
@@ -772,12 +769,6 @@ def build_cloud_tools(
                 "additionalProperties": False,
             },
             handler=handle_auth_login_web,
-        ),
-        ToolDefinition(
-            name="oauth_status",
-            description="Check connection status of the official OAuth 2.1 bridge to https://agent.hi3d.ai/mcp.",
-            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
-            handler=handle_oauth_status,
         ),
         ToolDefinition(
             name="oauth_login",

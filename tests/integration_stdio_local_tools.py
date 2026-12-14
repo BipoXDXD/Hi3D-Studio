@@ -1,4 +1,4 @@
-"""Exercise all 40 local tools via installed MCP stdio using synthetic fixtures.
+"""Exercise all 38 local tools via installed MCP stdio using synthetic fixtures.
 
 Requires an already-installed package, Blender, and optional neural-depth/ffmpeg
 components. Does not install software, call cloud tools, launch slicers, create
@@ -18,7 +18,7 @@ HERE.mkdir(parents=True,exist_ok=True)
 record={'calls':[],'tests':[],'paid_calls':0,'mode':'installed MCP stdio; isolated synthetic Blender workspace'}
 def save():
  (HERE/'local-result.json').write_text(json.dumps(record,indent=2))
-localnames={'depth_setup','image_to_relief','split_model','multicolor_model','retopology','image_to_embroidery','convert_mesh','send_to_slicer'}
+localnames={'image_to_relief','split_model','multicolor_model','retopology','image_to_embroidery','convert_mesh','send_to_slicer'}
 if sys.flags.optimize:
  raise RuntimeError('Run without -O: this integration suite requires assertions')
 env=os.environ.copy()
@@ -58,7 +58,6 @@ def rpc(method,params):
 def tool(name,args=None):
  assert name.startswith('blender_') or name in localnames,name
  args=dict(args or {})
- if name=='depth_setup':assert args.get('status_only') is True
  if name=='send_to_slicer':assert args.get('list_only') is True
  if name=='blender_checkpoint':assert args.get('action')=='list','No backup creation'
  if name=='blender_run_script':
@@ -75,12 +74,12 @@ def tool(name,args=None):
  assert not res.get('isError'),texts
  return MultimodalResult(data,[ImageAttachment(x['data'],x['mimeType']) for x in imgs]) if imgs else data
 try:
- init=rpc('initialize',{'protocolVersion':'2024-11-05','capabilities':{},'clientInfo':{'name':'all-63-local','version':'1'}})
+ init=rpc('initialize',{'protocolVersion':'2024-11-05','capabilities':{},'clientInfo':{'name':'all-60-local','version':'1'}})
  from hi3d_studio_mcp import __version__
  assert init['serverInfo']['version']==__version__;record['server']=init['serverInfo']
  p.stdin.write(json.dumps({'jsonrpc':'2.0','method':'notifications/initialized'})+'\n');p.stdin.flush()
- catalog=rpc('tools/list',{})['tools'];assert len(catalog)==63
- record['catalog']=[t['name'] for t in catalog];record['local_expected']=[t['name'] for t in catalog if t['name'].startswith('blender_') or t['name'] in localnames];assert len(record['local_expected'])==40
+ catalog=rpc('tools/list',{})['tools'];assert len(catalog)==60
+ record['catalog']=[t['name'] for t in catalog];record['local_expected']=[t['name'] for t in catalog if t['name'].startswith('blender_') or t['name'] in localnames];assert len(record['local_expected'])==38
  (HERE/'catalog.json').write_text(json.dumps(catalog,indent=2));save()
  classes=[]
  for name,classname in [('integration_blender_e2e','BlenderStudioE2ETests'),('integration_remaining_handlers','RemainingHandlers')]:

@@ -268,7 +268,7 @@ class BlenderStudioE2ETests(unittest.TestCase):
         lines = [json.loads(ln) for ln in proc.stdout.strip().splitlines() if ln.strip()]
         self.assertEqual(len(lines), 3)
         self.assertEqual(lines[0]["result"]["serverInfo"]["name"], "hi3d-studio-mcp")
-        self.assertEqual(len(lines[1]["result"]["tools"]), 63)
+        self.assertEqual(len(lines[1]["result"]["tools"]), 60)
         body = json.loads(lines[2]["result"]["content"][0]["text"])
         self.assertTrue(body["ready"])
 
@@ -314,7 +314,7 @@ class BlenderStudioE2ETests(unittest.TestCase):
         )
         self.assertTrue(ams_3mf.is_file())
         white_3mf = self.ws / "out" / "white_model.3mf"
-        wres = self.call_tool("blender_export_3mf", {"path": str(white_3mf), "white_model": True})
+        wres = self.call_tool("blender_export", {"path": str(white_3mf), "format": "3mf", "white_model": True})
         self.assertTrue(white_3mf.is_file())
         self.assertTrue(wres["white_model"])
 
@@ -339,7 +339,9 @@ class BlenderStudioE2ETests(unittest.TestCase):
         self.assertIn("installed_slicers", sl)
 
     def test_09_neural_depth_anything_v2_relief_e2e(self) -> None:
-        st = self.call_tool("depth_setup", {"status_only": True})
+        from hi3d_studio_mcp.depth_neural import NeuralDepthEngine
+
+        st = NeuralDepthEngine().status()
         if not st.get("ready"):
             self.skipTest("Neural depth venv not installed yet")
         img_p = self.ws / "portrait_synth.png"

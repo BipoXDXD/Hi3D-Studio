@@ -144,7 +144,7 @@ class NeuralDepthEngine:
                 "ready": False,
                 "venv": str(self.venv_dir),
                 "model": f"{self.repo_id}/{self.onnx_file}",
-                "hint": "Call `depth_setup` once (or `image_to_relief(depth_mode='neural')`) to install the isolated Depth Anything V2 ONNX env.",
+                "hint": "Call `image_to_relief(depth_mode='neural')` to auto-install the isolated Depth Anything V2 ONNX env.",
             }
         proc = subprocess.run(
             [str(py), "-c", "import onnxruntime, huggingface_hub, numpy, PIL; print(onnxruntime.__version__)"],
@@ -229,7 +229,7 @@ class NeuralDepthEngine:
         st = self.status()
         if not st["ready"]:
             if not auto_setup:
-                raise ToolError("Neural depth environment is not installed. Run `depth_setup` first.")
+                raise ToolError("Neural depth environment is not installed. Call `image_to_relief(depth_mode='neural')` with auto_setup enabled.")
             self.setup(download_model=True, timeout_s=300)
 
         proc = subprocess.run(

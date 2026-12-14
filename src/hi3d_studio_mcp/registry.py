@@ -28,10 +28,10 @@ def build_default_registry(
     depth = depth_engine or NeuralDepthEngine()
 
     registry = ToolRegistry()
-    # 20 subscription-only cloud tools (hi3d-cli web mode + OAuth 2.1 agent.hi3d.ai/mcp)
+    # 22 subscription-only cloud tools (hi3d-cli web mode + OAuth 2.1 agent.hi3d.ai/mcp)
     registry.register_many(build_cloud_tools(web_bridge, oauth_bridge, blender_driver, workspace))
-    # 8 zero-credit local makers (relief + Depth Anything V2, split, multicolor, retopo, embroidery, convert, slicer)
+    # 7 zero-credit local makers (relief + Depth Anything V2 auto-setup, split, multicolor, retopo, embroidery, convert, slicer)
     registry.register_many(build_local_maker_tools(blender_driver, workspace, depth))
-    # 30 headless Blender 5.3 Metal GPU studio tools
+    # 31 headless Blender 5.3 Metal GPU studio tools
     registry.register_many(build_blender_tools(blender_driver, workspace))
     return registry, blender_driver

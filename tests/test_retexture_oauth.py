@@ -80,7 +80,7 @@ class RetextureTests(unittest.TestCase):
         self.assertEqual(self.oauth.call_tool.call_count,1)
     def test_schema_and_registered_handler_preserve_catalog(self):
         reg,drv=build_default_registry(ctx=self.ctx,oauth=self.oauth,web=self.web,blender=self.blender)
-        self.assertEqual(len(reg.list_tools()),63)
+        self.assertEqual(len(reg.list_tools()),60)
         tool=reg.get('retexture_model')
         self.assertFalse(tool.handler({'model_task_id':'existing-model','file_tokens':['image']})['submitted'])
         self.web.retexture_model.assert_not_called()

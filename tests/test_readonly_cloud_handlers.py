@@ -11,10 +11,15 @@ class ReadOnlyHandlers(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.oauth=Mock()
         self.tools={t.name:t for t in build_cloud_tools(Mock(),self.oauth,Mock(),WorkspaceContext(self.tmp.name))}
-    def test_oauth_status(self):
+    def test_oauth_status_removed_and_covered_by_who_am_i(self):
+        self.assertNotIn('oauth_status', self.tools)
         self.oauth.status.return_value={'authenticated':True}
-        self.assertTrue(self.tools['oauth_status'].handler({})['authenticated'])
-        self.oauth.call_tool.assert_not_called()
+        self.oauth.call_tool.return_value={'available_points':100}
+        blender=Mock()
+        blender.status.return_value={'ready':True,'backend':'blender'}
+        tools={t.name:t for t in build_cloud_tools(Mock(),self.oauth,blender,WorkspaceContext(self.tmp.name))}
+        res=tools['who_am_i'].handler({})
+        self.assertTrue(res['oauth_bridge']['authenticated'])
     def test_capabilities(self):
         self.oauth.call_tool.return_value={'versions':{'v3.0':['flash']}}
         self.assertIn('versions',self.tools['get_capabilities'].handler({}))

@@ -202,7 +202,7 @@ The server starts and serves all schemas with only Python 3.11+ and `Pillow`. In
 | **OAuth 2.1 Cloud Bridge** (`generate_image`, `text_to_3d`, quotes, task history) | Hi3D website account + browser | Run `oauth_login` once. Tokens are stored in macOS Keychain or `~/.config/hi3d-studio-mcp/oauth.json` (`0600`). |
 | **Web Session Bridge** (`who_am_i`, `balance`, `image_to_3d`, `query_task`, `download_asset`) | Node.js >= 18 + `@hi3d/hi3d-cli` | Install with `npm i -g @hi3d/hi3d-cli` (or set `HI3D_CLI_MJS`), then run `auth_login_web` or `hi3d-cli login --mode web`. |
 | **Headless Blender Studio & Local 3D Makers** | Blender 4.2+ / 5.x | Auto-detected from `HI3D_BLENDER`, `PATH`, or standard install paths. Uses Metal/CUDA/CPU Cycles automatically. |
-| **Neural Depth Relief** (`image_to_relief(depth_mode="neural")`) | `uv` | `depth_setup` creates an isolated venv (`~/.local/share/hi3d-studio-mcp/depth-venv`) and caches Depth Anything V2 Small ONNX (~99 MB). |
+| **Neural Depth Relief** (`image_to_relief(depth_mode="neural")`) | `uv` | Automatically creates an isolated venv (`~/.local/share/hi3d-studio-mcp/depth-venv`) and caches Depth Anything V2 Small ONNX (~99 MB) on first use. |
 | **360° Turntable Video/GIF** (`blender_render_turntable`) | `ffmpeg` | Must be on `PATH` to encode rendered frames into MP4 or GIF. |
 | **Slicer Handoff** (`send_to_slicer`) | Local 3D slicer app | Detects Bambu Studio, OrcaSlicer, PrusaSlicer, Creality Print, ElegooSlicer, Snapmaker, and UltiMaker Cura on macOS, Linux, and Windows. |
 
@@ -237,16 +237,15 @@ balance checks, but not these guarded task operations.
 - The project is a uv project (`uv.lock`, Python 3.14 by default; 3.11+ supported).
   The examples pin the release tag; use `uvx --python 3.14 --from ...@v1.5.0`.
 
-## Tool Catalog (63 Tools)
+## Tool Catalog (60 Tools)
 
-### 1. Hi3D Subscription Cloud Tools (20 tools)
+### 1. Hi3D Subscription Cloud Tools (22 tools)
 
 | Tool | Purpose |
 | --- | --- |
 | `who_am_i` | Verify web-session mode (`open_api_blocked: true`), balance, OAuth status, and Blender readiness. |
 | `balance` | Query live Hi3D website subscription point balance (0 credits spent). |
 | `auth_login_web` | Run browser PKCE login for `hi3d.ai` web subscription mode. |
-| `oauth_status` | Inspect OAuth 2.1 connection status to `https://agent.hi3d.ai/mcp`. |
 | `oauth_login` | Authorize OAuth 2.1 PKCE bridge in browser and save tokens securely. |
 | `oauth_logout` | Remove stored OAuth 2.1 tokens. |
 | `get_capabilities` | Query live models, versions, and capabilities from `agent.hi3d.ai/mcp`. |
@@ -267,12 +266,11 @@ balance checks, but not these guarded task operations.
 | `download_asset` | Download a finished task or validated public HTTPS URL with optional `auto_load`. |
 | `text_to_3d` | One-step pipeline: 2D/4-view concept -> poll -> quote -> 3D v3.0 (`confirmed=true` required). |
 
-### 2. Zero-Credit Local Makers (8 tools)
+### 2. Zero-Credit Local Makers (7 tools)
 
 | Tool | Purpose |
 | --- | --- |
-| `depth_setup` | Install or verify the isolated local Depth Anything V2 Small ONNX environment. |
-| `image_to_relief` | Build watertight 3D relief meshes (`luminance` or `neural` depth) and export `stl`/`glb`/`3mf`/`obj`/`png`/`exr`. |
+| `image_to_relief` | Build watertight 3D relief meshes (`luminance` or `neural` depth with auto-setup) and export `stl`/`glb`/`3mf`/`obj`/`png`/`exr`. |
 | `split_model` | Planar/angled split with real boolean joints (`pin`/`dovetail`/`ball`/`magnet` + `clearance_mm`), `preview_only`, `loose`, and `material` modes. |
 | `multicolor_model` | Perceptual k-means++ color quantization (1–8 colors or `palette_hex`) + AMS-ready `.3mf` (`by_material` or `single`). |
 | `retopology` | Local Quad (Quadriflow with auto manifold prep) or Voxel retopology (20k–200k faces) + optional texture rebake. |
@@ -280,13 +278,13 @@ balance checks, but not these guarded task operations.
 | `convert_mesh` | Convert across `glb`, `gltf`, `obj`, `stl`, `fbx`, `usdz`, `ply`, `3mf`, and `blend` with optional repair/scale. |
 | `send_to_slicer` | Detect installed slicers (`list_only=true`) or export and open `.3mf`/`.stl` directly in your local slicer. |
 
-### 3. Headless Blender Studio (32 tools)
+### 3. Headless Blender Studio (31 tools)
 
 | Category | Tools |
 | --- | --- |
 | **Lifecycle & Session** | `blender_status`, `blender_doctor`, `blender_load`, `blender_inspect`, `blender_session`, `blender_checkpoint`, `blender_run_script` |
 | **Rendering & Media** | `blender_render_preview`, `blender_render_contact_sheet`, `blender_render_turntable` |
-| **Export & Print Prep** | `blender_export`, `blender_export_3mf`, `blender_print_audit`, `blender_maker_preset`, `blender_hollow`, `blender_add_base`, `blender_lay_flat` |
+| **Export & Print Prep** | `blender_export`, `blender_print_audit`, `blender_maker_preset`, `blender_hollow`, `blender_add_base`, `blender_lay_flat` |
 | **Transform & Topology** | `blender_scale_to_size`, `blender_center`, `blender_transform`, `blender_decimate`, `blender_repair`, `blender_split_loose`, `blender_join`, `blender_delete_objects`, `blender_apply_modifiers`, `blender_boolean`, `blender_sculpt_smooth` |
 | **Game & Character** | `blender_uv_bake`, `blender_lod_chain`, `blender_auto_rig`, `blender_pose_rig` |
 
@@ -301,7 +299,7 @@ balance checks, but not these guarded task operations.
 | `--workspace PATH` | Working directory for `.hi3d/` session state, checkpoints, renders, and default `hi3d-out/` exports. |
 | `--confine-workspace` | Validate managed paths against `--workspace`; combine with `--no-scripts`. This is not an OS sandbox. |
 | `--no-scripts` | Disable arbitrary Python execution in `blender_run_script`. |
-| `--list-tools` | Print the full 63-tool JSON catalog to stdout and exit. |
+| `--list-tools` | Print the full 60-tool JSON catalog to stdout and exit. |
 | `--version` | Print the package version and exit. |
 
 ### Environment Variables

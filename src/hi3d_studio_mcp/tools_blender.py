@@ -191,20 +191,6 @@ def build_blender_tools(
             },
         )
 
-    def handle_export_3mf(args: dict[str, Any]) -> dict[str, Any]:
-        path = ctx.resolve_path(args.get("path", "out/model.3mf"))
-        return blender.call(
-            "export",
-            {
-                "path": str(path),
-                "format": "3mf",
-                "apply_modifiers": bool(args.get("apply_modifiers", True)),
-                "objects": args.get("objects"),
-                "threemf_mode": args.get("threemf_mode", "by_material"),
-                "white_model": bool(args.get("white_model", False)),
-            },
-        )
-
     def handle_render_turntable(args: dict[str, Any]) -> Any:
         name = safe_filename_stem(str(args.get("name") or "turntable"), fallback="turntable")
         out_dir = ctx.resolve_optional_out_dir(args.get("out"))
@@ -656,26 +642,6 @@ def build_blender_tools(
                 "additionalProperties": False,
             },
             handler=handle_export,
-        ),
-        ToolDefinition(
-            name="blender_export_3mf",
-            description=(
-                "Export the scene as a native `.3mf` archive in millimetres for Bambu Studio / OrcaSlicer / PrusaSlicer. "
-                "Supports `threemf_mode='by_material'` (1 object per filament for AMS slots), `'single'`, and `white_model=true`."
-            ),
-            input_schema={
-                "type": "object",
-                "properties": {
-                    "path": {"type": "string"},
-                    "apply_modifiers": {"type": "boolean", "default": True},
-                    "objects": {"type": "array", "items": {"type": "string"}},
-                    "threemf_mode": {"type": "string", "enum": ["by_material", "single"], "default": "by_material"},
-                    "white_model": {"type": "boolean", "default": False},
-                },
-                "required": ["path"],
-                "additionalProperties": False,
-            },
-            handler=handle_export_3mf,
         ),
         ToolDefinition(
             name="blender_render_turntable",

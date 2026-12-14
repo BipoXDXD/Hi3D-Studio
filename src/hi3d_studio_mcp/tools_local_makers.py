@@ -1,8 +1,7 @@
 """Local 0-credit maker tools replacing paid Open API & web-only Hi3D Studio features.
 
 Every tool here executes 100% locally (Blender 5.3 + NumPy + Pillow + Depth Anything V2 ONNX + native 3MF/DST):
-  - `image_to_relief`     (watertight 3D relief/lithophane/coin, luminance OR neural Depth Anything V2)
-  - `depth_setup`         (install/verify isolated Depth Anything V2 Small ONNX venv via `uv`)
+  - `image_to_relief`     (watertight 3D relief/lithophane/coin, luminance OR neural Depth Anything V2 with auto-setup)
   - `split_model`         (planar/angled/material/loose split with cross-section-aligned boolean joints + preview_only)
   - `multicolor_model`    (perceptual k-means filament quantization + face smoothing + native AMS-ready 3MF)
   - `retopology`          (Quadriflow Quad Remesh with auto manifold prep / Voxel Remesh + optional texture rebake)
@@ -35,15 +34,8 @@ def build_local_maker_tools(
     ctx: WorkspaceContext,
     depth_engine: NeuralDepthEngine | None = None,
 ) -> list[ToolDefinition]:
-    """Build all 8 zero-credit local maker tools."""
+    """Build all 7 zero-credit local maker tools."""
     depth = depth_engine or NeuralDepthEngine()
-
-    def handle_depth_setup(args: dict[str, Any]) -> dict[str, Any]:
-        if args.get("status_only"):
-            return depth.status()
-        res = depth.setup(download_model=bool(args.get("download_model", True)))
-        res["credits_spent"] = 0
-        return res
 
     def handle_image_to_relief(args: dict[str, Any]) -> Any:
         image = args.get("image")
@@ -275,22 +267,6 @@ def build_local_maker_tools(
         return res
 
     return [
-        ToolDefinition(
-            name="depth_setup",
-            description=(
-                "Install or verify the isolated local Depth Anything V2 Small ONNX environment (~99 MB model, 0 credits) "
-                "used by `image_to_relief(depth_mode='neural')`."
-            ),
-            input_schema={
-                "type": "object",
-                "properties": {
-                    "status_only": {"type": "boolean", "default": False},
-                    "download_model": {"type": "boolean", "default": True},
-                },
-                "additionalProperties": False,
-            },
-            handler=handle_depth_setup,
-        ),
         ToolDefinition(
             name="image_to_relief",
             description=(
